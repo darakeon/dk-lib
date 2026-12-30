@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Keon.Eml
 {
@@ -8,23 +11,29 @@ namespace Keon.Eml
 	public static class QuotedPrintable
 	{
 		/// <summary>
-		/// Convert Base64 text into human readable text
+		/// Decode quoted-printable text into human readable text
 		/// </summary>
-		/// <param name="text">Text in Base64 format</param>
+		/// <param name="text">Text in quoted-printable format</param>
 		/// <returns>Decoded text</returns>
 		public static String FromQuotedPrintable(this String text)
 		{
-			return text
-				.Replace("\"\"", "\"")
-				.Replace("=\n", "")
-				.Replace("=3D", "=")
-				.Replace("=0A", "\n");
+			text = text.Replace("\"\"", "\"");
+			text = Regex.Replace(text, "=\r?\n", "");
+
+			return Regex.Replace(text, "(?:=[0-9A-Fa-f]{2})+", match =>
+			{
+				var bytes = match.Value
+					.Split(new[] { '=' }, StringSplitOptions.RemoveEmptyEntries)
+					.Select(hex => Convert.ToByte(hex, 16))
+					.ToArray();
+				return Encoding.UTF8.GetString(bytes);
+			});
 		}
 
 		/// <summary>
-		/// Convert Base64 text into human readable text
+		/// Decode quoted-printable lines into human readable text
 		/// </summary>
-		/// <param name="lines">Text in Base64 format</param>
+		/// <param name="lines">Text in quoted-printable format</param>
 		/// <returns>Decoded text</returns>
 		public static String[] FromQuotedPrintable(this String[] lines)
 		{
